@@ -1,0 +1,44 @@
+services:
+  backend:
+    image: node:22-alpine
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    working_dir: /app
+    command: sh -c "npm install && npm run dev"
+    ports:
+      - 3000:3000
+    environment:
+      JWT_SECRET: change-moi-par-une-longue-phrase-secrete
+      DATABASE_URL: postgres://user:password@database/rentek
+    depends_on:
+      database:
+        condition: service_healthy
+
+  frontend:
+    image: node:22-alpine
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    working_dir: /app
+    command: sh -c "npm install && npm run dev"
+    ports:
+      - 5173:5173
+
+  database:
+    image: postgres:17-alpine
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # Les fichiers .sql de ce dossier sont lancés au premier démarrage (base vide)
+      - ./database:/docker-entrypoint-initdb.d
+    environment:
+      POSTGRES_PASSWORD: password
+      POSTGRES_USER: user
+      POSTGRES_DB: rentek
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U user -d rentek"]
+      interval: 2s
+      retries: 20
+
+volumes:
+  db-data: {}
