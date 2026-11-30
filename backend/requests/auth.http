@@ -1,0 +1,53 @@
+@baseUrl = http://localhost:3000/api
+
+### Inscription (on essaie de se mettre ADMIN : le rôle doit rester USER)
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+    "username": "test@test.fr",
+    "password": "secret123",
+    "role": "ADMIN"
+}
+
+### Connexion user
+# @name loginUser
+POST {{baseUrl}}/security/login
+Content-Type: application/json
+
+{
+    "username": "user@rentek.fr",
+    "password": "user123"
+}
+
+###
+@userToken = {{loginUser.response.body.$.token}}
+
+### Connexion admin
+# @name loginAdmin
+POST {{baseUrl}}/security/login
+Content-Type: application/json
+
+{
+    "username": "admin@rentek.fr",
+    "password": "admin123"
+}
+
+###
+@adminToken = {{loginAdmin.response.body.$.token}}
+
+### Qui suis-je ?
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{userToken}}
+
+### Liste des users en tant que USER => 403 attendu
+GET {{baseUrl}}/users
+Authorization: Bearer {{userToken}}
+
+### Liste des users en tant qu'ADMIN => 200 (sans les mots de passe)
+GET {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+
+### Id invalide => 422
+GET {{baseUrl}}/users/abc
+Authorization: Bearer {{adminToken}}
