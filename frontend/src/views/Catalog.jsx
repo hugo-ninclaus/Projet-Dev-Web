@@ -3,6 +3,7 @@ import apiFetch from "../api";
 import Button from "../components/Button";
 import EquipmentImage from "../components/EquipmentImage";
 import DataTable from "../components/DataTable";
+import EquipmentDetails from "./EquipmentDetails";
 
 export const STATUS_LABELS = {
     AVAILABLE: "Disponible",
@@ -22,10 +23,12 @@ export const STATUS_COLORS = {
     RETIRED: "red"
 };
 
-export default function Catalog({ user, onReserve }) {
+export default function Catalog({ user }) {
     const [equipments, setEquipments] = useState();
     const [categories, setCategories] = useState([]);
     const [categoryId, setCategoryId] = useState("");
+    // Le matériel affiché dans la fenêtre de détail (null = fenêtre fermée)
+    const [selected, setSelected] = useState(null);
 
     useEffect(() => {
         apiFetch("/categories")
@@ -49,15 +52,9 @@ export default function Catalog({ user, onReserve }) {
         { key: "description", label: "Description" }
     ];
 
-    function renderButton(item) {
-        if (item.status !== "AVAILABLE") return null;
-        if (!user) return <span className="login-hint">Connectez-vous pour réserver</span>;
-        return <Button content="Réserver" className="primary" onClick={() => onReserve(item)} />;
-    }
-
-    // Une carte produit (affichée par DataTable grâce à renderCard)
+    // Une carte produit (affichée par DataTable grâce à renderCard) : un clic ouvre le détail
     function renderCard(item) {
-        return <div className="product-card">
+        return <div className="product-card" onClick={() => setSelected(item)}>
             <EquipmentImage className="product-image" image={item.image} alt={item.name} />
             <div className="product-body">
                 <span className="product-brand">{item.brand} · {item.Category?.name}</span>
@@ -66,7 +63,7 @@ export default function Catalog({ user, onReserve }) {
                 <p className="product-price">{formatPrice(item.dailyPrice)} <span>/ jour</span></p>
                 <div className="product-footer">
                     <span className={"badge " + STATUS_COLORS[item.status]}>{STATUS_LABELS[item.status]}</span>
-                    {renderButton(item)}
+                    {item.status === "AVAILABLE" && <Button content="Réserver" className="primary" />}
                 </div>
             </div>
         </div>
@@ -82,11 +79,17 @@ export default function Catalog({ user, onReserve }) {
             </div>
             <EquipmentImage className="hero-image" image="hero.jpg" alt="Matériel haut de gamme" />
         </div>
-        <div className="toolbar">
-            <select value={categoryId} onChange={(event) => setCategoryId(event.currentTarget.value)}>
-                <option value="">Toutes les catégories</option>
-                {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-            </select>
+        <div className="category-filters">
+            <button className={categoryId === "" ? "chip active" : "chip"} onClick={() => setCategoryId("")}>
+                Tout
+            </button>
+            {categories.map(category => <button
+                key={category.id}
+                className={categoryId === category.id ? "chip active" : "chip"}
+                onClick={() => setCategoryId(category.id)}
+            >
+                {category.name}
+            </button>)}
         </div>
         <DataTable
             columns={columns}
@@ -95,5 +98,6 @@ export default function Catalog({ user, onReserve }) {
             itemsPerPage={8}
             emptyMessage="Aucun matériel."
         />
+        {selected && <EquipmentDetails equipment={selected} user={user} onClose={() => setSelected(null)} />}
     </div>
 }
