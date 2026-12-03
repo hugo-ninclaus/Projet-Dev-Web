@@ -1,0 +1,110 @@
+@baseUrl = http://localhost:3000/api
+
+# @name loginAdmin
+POST {{baseUrl}}/security/login
+Content-Type: application/json
+
+{
+    "username": "admin@rentek.fr",
+    "password": "admin123"
+}
+
+###
+@adminToken = {{loginAdmin.response.body.$.token}}
+
+# @name loginUser
+POST {{baseUrl}}/security/login
+Content-Type: application/json
+
+{
+    "username": "user@rentek.fr",
+    "password": "user123"
+}
+
+###
+@userToken = {{loginUser.response.body.$.token}}
+
+### Créer une catégorie (admin) => 201
+# @name createCategory
+POST {{baseUrl}}/categories
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+    "name": "Réalité virtuelle",
+    "description": "Casques de réalité virtuelle et mixte"
+}
+
+###
+@categoryId = {{createCategory.response.body.$.id}}
+
+### Créer une catégorie en tant que USER => 403
+POST {{baseUrl}}/categories
+Content-Type: application/json
+Authorization: Bearer {{userToken}}
+
+{
+    "name": "Hack"
+}
+
+### Liste des catégories (public)
+GET {{baseUrl}}/categories
+
+### Créer un matériel (admin) => 201
+# @name createEquipment
+POST {{baseUrl}}/equipments
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+    "name": "Apple Vision Pro",
+    "brand": "Apple",
+    "description": "Casque de réalité mixte, écrans micro-OLED 4K par œil",
+    "image": "apple-vision-pro.jpg",
+    "dailyPrice": 120,
+    "categoryId": "{{categoryId}}"
+}
+
+### Prix négatif => 422
+POST {{baseUrl}}/equipments
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+    "name": "Test",
+    "dailyPrice": -10,
+    "categoryId": "{{categoryId}}"
+}
+
+### Nom de photo invalide => 422
+POST {{baseUrl}}/equipments
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+    "name": "Test",
+    "image": "../../etc/passwd",
+    "categoryId": "{{categoryId}}"
+}
+
+###
+@equipmentId = {{createEquipment.response.body.$.id}}
+
+### Liste du matériel (public) avec recherche
+GET {{baseUrl}}/equipments?search=nvidia
+
+### Filtre par catégorie
+GET {{baseUrl}}/equipments?categoryId={{categoryId}}
+
+### Modifier un matériel (admin)
+PATCH {{baseUrl}}/equipments/{{equipmentId}}
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+    "status": "MAINTENANCE"
+}
+
+### Supprimer une catégorie utilisée => 409
+DELETE {{baseUrl}}/categories/{{categoryId}}
+Authorization: Bearer {{adminToken}}
