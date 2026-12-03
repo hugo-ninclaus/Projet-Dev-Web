@@ -1,0 +1,108 @@
+@baseUrl = http://localhost:3000/api
+
+# @name loginAdmin
+POST {{baseUrl}}/security/login
+Content-Type: application/json
+
+{
+    "username": "admin@rentek.fr",
+    "password": "admin123"
+}
+
+###
+@adminToken = {{loginAdmin.response.body.$.token}}
+
+# @name loginUser
+POST {{baseUrl}}/security/login
+Content-Type: application/json
+
+{
+    "username": "user@rentek.fr",
+    "password": "user123"
+}
+
+###
+@userToken = {{loginUser.response.body.$.token}}
+
+### Récupérer le matériel pour avoir un id
+# @name equipments
+GET {{baseUrl}}/equipments?status=AVAILABLE
+
+###
+@equipmentId = {{equipments.response.body.$[0].id}}
+
+### Créer une réservation (on essaie de tricher avec status / userId : ignorés)
+# Mettez des dates dans le futur !
+# @name createReservation
+POST {{baseUrl}}/reservations
+Content-Type: application/json
+Authorization: Bearer {{userToken}}
+
+{
+    "equipmentId": "{{equipmentId}}",
+    "startDate": "2030-01-10",
+    "endDate": "2030-01-12",
+    "status": "APPROVED",
+    "userId": "n-importe-quoi"
+}
+
+###
+@reservationId = {{createReservation.response.body.$.id}}
+
+### Même matériel, mêmes dates => 409
+POST {{baseUrl}}/reservations
+Content-Type: application/json
+Authorization: Bearer {{userToken}}
+
+{
+    "equipmentId": "{{equipmentId}}",
+    "startDate": "2030-01-11",
+    "endDate": "2030-01-11"
+}
+
+### Mes réservations (user) : seulement les siennes
+GET {{baseUrl}}/reservations
+Authorization: Bearer {{userToken}}
+
+### Le user essaie de valider sa propre réservation => 403
+PATCH {{baseUrl}}/reservations/{{reservationId}}
+Content-Type: application/json
+Authorization: Bearer {{userToken}}
+
+{
+    "status": "APPROVED"
+}
+
+### L'admin valide
+PATCH {{baseUrl}}/reservations/{{reservationId}}
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+    "status": "APPROVED"
+}
+
+### Sortie du matériel (admin)
+POST {{baseUrl}}/reservations/{{reservationId}}/usages
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+    "type": "PICKUP",
+    "condition": "GOOD"
+}
+
+### Retour du matériel abîmé (admin) => le matériel passe en MAINTENANCE
+POST {{baseUrl}}/reservations/{{reservationId}}/usages
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+    "type": "RETURN",
+    "condition": "DAMAGED",
+    "comment": "Grille du micro enfoncée"
+}
+
+### Historique d'usage (le user voit celui de SA réservation)
+GET {{baseUrl}}/reservations/{{reservationId}}/usages
+Authorization: Bearer {{userToken}}
