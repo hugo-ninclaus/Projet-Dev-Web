@@ -19,3 +19,11 @@ docker compose up -d
 
 - admin : admin@rentek.fr / admin123
 - user : user@rentek.fr / user123
+
+## Équipe
+
+| Membre | Compte(s) GitHub |
+| --- | --- |
+| Hugo Ninclaus | hugo-ninclaus, Azoguh |
+| James Malespine | Jamonnn |
+| Théo Perret | ryoumix |
